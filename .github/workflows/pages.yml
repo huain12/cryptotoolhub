@@ -1,0 +1,68 @@
+name: Deploy CryptoToolHub to Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract site zip
+        run: |
+          mkdir -p _extracted _site
+          unzip -o cryptotoolhub.zip -d _extracted
+          python3 - <<'PY'
+          import os, shutil, glob
+          root='_extracted'
+          indexes=[]
+          for dp,dn,fn in os.walk(root):
+              dn[:] = [d for d in dn if d not in ('__MACOSX','.git')]
+              if 'index.html' in fn:
+                  indexes.append(dp)
+          if not indexes:
+              raise SystemExit('No index.html found in zip: '+str(os.listdir(root)))
+          src=sorted(indexes, key=lambda p:(p.count(os.sep), len(p)))[0]
+          print('Site root:',src)
+          for dp,dn,fn in os.walk(src):
+              print(os.path.relpath(dp,src), fn[:20])
+          shutil.copytree(src,'_site',dirs_exist_ok=True)
+          for pat in ('google*.html','BingSiteAuth.xml','*.txt'):
+              for f in glob.glob(pat):
+                  shutil.copy(f,'_site/'+os.path.basename(f))
+          base='https://huain12.github.io/cryptotoolhub/'
+          if not os.path.exists('_site/sitemap.xml'):
+              urls=[]
+              for dp,dn,fn in os.walk('_site'):
+                  for f in fn:
+                      if f.endswith('.html') and not f.startswith('google'):
+                          rel=os.path.relpath(os.path.join(dp,f),'_site').replace(os.sep,'/')
+                          urls.append(base+('' if rel=='index.html' else rel))
+              with open('_site/sitemap.xml','w') as out:
+                  out.write('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n')
+                  for u in sorted(set(urls)):
+                      out.write(f'  <url><loc>{u}</loc></url>\n')
+                  out.write('</urlset>\n')
+          if not os.path.exists('_site/robots.txt'):
+              open('_site/robots.txt','w').write('User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')
+          open('_site/.nojekyll','w').write('')
+          PY
+          ls -la _site
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
