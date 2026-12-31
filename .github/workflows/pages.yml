@@ -37,7 +37,8 @@ jobs:
           for dp,dn,fn in os.walk(src):
               print(os.path.relpath(dp,src), fn[:20])
           shutil.copytree(src,'_site',dirs_exist_ok=True)
-          for pat in ('google*.html','BingSiteAuth.xml','*.txt'):
+          # Repo-root pages (e.g. mining-roi-calculator.html) deploy alongside the zipped site
+          for pat in ('google*.html','BingSiteAuth.xml','*.txt','*.html'):
               for f in glob.glob(pat):
                   shutil.copy(f,'_site/'+os.path.basename(f))
           base='https://huain12.github.io/cryptotoolhub/'
@@ -53,6 +54,12 @@ jobs:
                   for u in sorted(set(urls)):
                       out.write(f'  <url><loc>{u}</loc></url>\n')
                   out.write('</urlset>\n')
+          sm='_site/sitemap.xml'
+          if os.path.exists(sm):
+              txt=open(sm).read()
+              url=base+'mining-roi-calculator.html'
+              if url not in txt and '</urlset>' in txt:
+                  open(sm,'w').write(txt.replace('</urlset>',f'  <url><loc>{url}</loc></url>\n</urlset>'))
           if not os.path.exists('_site/robots.txt'):
               open('_site/robots.txt','w').write('User-agent: *\nAllow: /\nSitemap: '+base+'sitemap.xml\n')
           open('_site/.nojekyll','w').write('')
