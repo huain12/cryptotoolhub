@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mining ROI &amp; Break-Even Calculator | CryptoToolHub</title>
+<meta name="description" content="Free crypto mining ROI and break-even calculator. Estimate daily net profit after electricity and pool fees, payback period and first-year ROI.">
+<link rel="canonical" href="https://huain12.github.io/cryptotoolhub/mining-roi-calculator.html">
+<style>
+:root{color-scheme:dark;--bg:#0b0b0f;--card:#15151d;--line:#2a2a38;--text:#f2ead8;--muted:#b8b0a0;--gold:#e8b64c;--teal:#2dd4bf}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Georgia,'Times New Roman',serif;line-height:1.55}
+a{color:var(--teal)}header,main,footer{max-width:960px;margin:auto;padding:20px}
+.logo{font-size:28px;font-weight:700;color:var(--gold);text-decoration:none}.logo span{color:var(--teal)}
+nav a{margin-right:18px;color:var(--text);text-decoration:none}h1{font-size:40px;line-height:1.15;margin:28px 0 10px}
+.lead,.muted{color:var(--muted)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:24px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+label{display:block;font-size:14px;color:var(--muted);margin:14px 0 5px}label:first-child{margin-top:0}
+input{width:100%;padding:11px;border-radius:8px;border:1px solid var(--line);background:#0e0e14;color:var(--text);font-size:17px}
+.result{font-size:30px;color:var(--gold);font-weight:700}.result small{font-size:15px;color:var(--muted);font-weight:400}
+.neg{color:#f87171}.note{border-left:3px solid var(--gold);padding-left:14px;color:var(--muted)}
+footer{border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+</style>
+</head>
+<body>
+<header><a class="logo" href="./">&#9670; Crypto<span>Tool</span>Hub</a>
+<nav><a href="./">Home</a><a href="category/mining/">Mining Tools</a><a href="tools/">All Tools</a></nav></header>
+<main>
+<p class="muted"><a href="./">Home</a> &rsaquo; <a href="category/mining/">Mining Tools</a> &rsaquo; Mining ROI Calculator</p>
+<h1>Mining ROI &amp; Break-Even Calculator</h1>
+<p class="lead">How long until a miner pays for itself? Enter the hardware cost, expected daily revenue, power draw, electricity price and pool fee to estimate net profit, payback period and first-year return on investment.</p>
+<div class="grid">
+<section class="card" aria-label="Inputs">
+<label for="cost">Hardware cost (USD)</label><input id="cost" type="number" min="0" step="any" value="3000">
+<label for="revenue">Gross mining revenue per day (USD)</label><input id="revenue" type="number" min="0" step="any" value="18">
+<label for="power">Power consumption (watts)</label><input id="power" type="number" min="0" step="any" value="3250">
+<label for="rate">Electricity price (USD per kWh)</label><input id="rate" type="number" min="0" step="any" value="0.10">
+<label for="pool">Pool fee (%)</label><input id="pool" type="number" min="0" max="100" step="any" value="1">
+<label for="other">Other daily costs (USD, optional)</label><input id="other" type="number" min="0" step="any" value="0">
+</section>
+<section class="card" aria-label="Results" aria-live="polite">
+<p class="muted">Daily electricity cost</p><p class="result" id="elec">-</p>
+<p class="muted">Net profit per day</p><p class="result" id="daily">-</p>
+<p class="muted">Net profit per month (30 days)</p><p class="result" id="monthly">-</p>
+<p class="muted">Break-even / payback period</p><p class="result" id="payback">-</p>
+<p class="muted">First-year ROI</p><p class="result" id="roi">-</p>
+</section>
+</div>
+<h2>How it is calculated</h2>
+<p>Daily electricity cost = watts &divide; 1,000 &times; 24 &times; price per kWh. Net daily profit = gross revenue &times; (1 &minus; pool fee) &minus; electricity &minus; other daily costs. Payback period = hardware cost &divide; net daily profit. First-year ROI = (net daily profit &times; 365 &minus; hardware cost) &divide; hardware cost &times; 100.</p>
+<p class="note">Worked example: a $3,000 miner earning $18/day at 3,250 W and $0.10/kWh with a 1% pool fee nets about $10.02/day, so it breaks even in roughly 299 days. Revenue changes with coin price, network difficulty and halvings, so treat this as an estimate, not a guarantee.</p>
+<h2>Related mining tools</h2>
+<ul><li><a href="category/mining/">All mining tools</a></li><li><a href="tools/">All CryptoToolHub calculators</a></li></ul>
+</main>
+<footer>CryptoToolHub &mdash; free crypto calculators, live prices and news. Not financial advice. Crypto is volatile; never invest more than you can afford to lose.</footer>
+<script>
+const ids=['cost','revenue','power','rate','pool','other'];
+const money=v=>(v<0?'-$':'$')+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+function calc(){
+ const n=id=>Math.max(0,parseFloat(document.getElementById(id).value)||0);
+ const cost=n('cost'),elec=n('power')/1000*24*n('rate');
+ const daily=n('revenue')*(1-Math.min(100,n('pool'))/100)-elec-n('other');
+ const set=(id,text,neg)=>{const el=document.getElementById(id);el.textContent=text;el.classList.toggle('neg',!!neg);};
+ set('elec',money(elec));
+ set('daily',money(daily),daily<0);
+ set('monthly',money(daily*30),daily<0);
+ if(daily>0&&cost>0){const d=cost/daily;set('payback',Math.ceil(d).toLocaleString()+' days ('+(d/30.44).toFixed(1)+' months)');}
+ else set('payback',daily<=0?'Never at current inputs':'Immediate',daily<=0);
+ set('roi',cost>0?(((daily*365-cost)/cost)*100).toFixed(1)+'%':'-',daily*365<cost);
+}
+ids.forEach(id=>document.getElementById(id).addEventListener('input',calc));calc();
+</script>
+</body>
+</html>
